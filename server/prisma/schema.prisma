@@ -1,0 +1,120 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id           String   @id @default(uuid())
+  phone        String?  @unique
+  nickname     String   @default("????")
+  avatarUrl    String?
+  pushWindow   String   @default("morning")
+  pushEnabled  Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  records         Record[]
+  achievements    UserAchievement[]
+  capsules        UserCapsule[]
+  submittedIdeas  Suggestion[]       @relation("SubmittedBy")
+  reports         Report[]
+
+  @@map("users")
+}
+
+model Suggestion {
+  id             String   @id @default(uuid())
+  content        String
+  category       String
+  difficulty     String   @default("easy")
+  source         String   @default("official")
+  submittedById  String?  @map("submitted_by_id")
+  submittedBy    User?    @relation("SubmittedBy", fields: [submittedById], references: [id])
+  timesAssigned  Int      @default(0) @map("times_assigned")
+  timesCompleted Int      @default(0) @map("times_completed")
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  records        Record[]
+  adoptedCapsules UserCapsule[]
+
+  @@map("suggestions")
+}
+
+model Record {
+  id           String    @id @default(uuid())
+  userId       String    @map("user_id")
+  user         User      @relation(fields: [userId], references: [id])
+  suggestionId String?   @map("suggestion_id")
+  suggestion   Suggestion? @relation(fields: [suggestionId], references: [id])
+  date         String
+  textContent  String?   @map("text_content")
+  imageUrl     String?   @map("image_url")
+  videoUrl     String?   @map("video_url")
+  isMakeup     Boolean   @default(false) @map("is_makeup")
+  makeupDate   String?   @map("makeup_date")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  @@unique([userId, date])
+  @@map("records")
+}
+
+model Achievement {
+  id            String   @id @default(uuid())
+  key           String   @unique
+  title         String
+  description   String
+  icon          String   @default("star")
+  triggerType   String   @map("trigger_type")
+  triggerConfig String   @map("trigger_config")
+  sortOrder     Int      @default(0) @map("sort_order")
+
+  users UserAchievement[]
+
+  @@map("achievements")
+}
+
+model UserAchievement {
+  id            String   @id @default(uuid())
+  userId        String   @map("user_id")
+  user          User     @relation(fields: [userId], references: [id])
+  achievementId String   @map("achievement_id")
+  achievement   Achievement @relation(fields: [achievementId], references: [id])
+  unlockedAt    DateTime @default(now()) @map("unlocked_at")
+
+  @@unique([userId, achievementId])
+  @@map("user_achievements")
+}
+
+model UserCapsule {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  user        User     @relation(fields: [userId], references: [id])
+  type        String
+  content     String
+  category    String
+  status      String   @default("draft")
+  adoptedAsId String?  @map("adopted_as_id")
+  adoptedAs   Suggestion? @relation(fields: [adoptedAsId], references: [id])
+  notifiedAt  DateTime? @map("notified_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("user_capsules")
+}
+
+model Report {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  user        User     @relation(fields: [userId], references: [id])
+  type        String
+  period      String
+  data        String   @default("{}")
+  summaryText String?  @map("summary_text")
+  imageUrl    String?  @map("image_url")
+  generatedAt DateTime @default(now()) @map("generated_at")
+
+  @@map("reports")
+}
